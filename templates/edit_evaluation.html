@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Evaluation - AI Answer Evaluator{% endblock %}
+
+{% block extra_css %}
+<style>
+    .edit-form {
+        background: white;
+        padding: 30px;
+        border-radius: 20px;
+    }
+    .form-group {
+        margin-bottom: 25px;
+    }
+    .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+        color: #333;
+    }
+    .form-group input[type="number"] {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        font-size: 1em;
+    }
+    .form-group input:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 20px rgba(102, 126, 234, 0.2);
+    }
+    .question-edit-card {
+        background: #f9f9f9;
+        padding: 20px;
+        border-radius: 15px;
+        margin-bottom: 20px;
+        border-left: 4px solid #667eea;
+    }
+    .question-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+    .score-input-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .score-input-group input {
+        width: 100px;
+    }
+    .info-text {
+        color: #666;
+        font-size: 0.9em;
+        margin-top: 5px;
+    }
+    .summary-box {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 25px;
+        border-radius: 15px;
+        margin-bottom: 30px;
+        text-align: center;
+    }
+    .summary-box h3 {
+        font-size: 2em;
+        margin-bottom: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="edit-form">
+    <h1 style="margin-bottom: 30px; color: #333;">✏️ Edit Evaluation Results</h1>
+    <p style="margin-bottom: 30px; color: #666;">Student: {{ evaluation.student.name }} | Date: {{ evaluation.created_at.strftime('%Y-%m-%d') }}</p>
+
+    <form method="POST" action="/evaluation/{{ evaluation.id }}/edit">
+        <div class="summary-box">
+            <h3>Current Summary</h3>
+            <p>Total Marks: {{ overall.total_marks }} | Obtained: {{ overall.gained_marks }} | Percentage: {{ overall.percentage }}%</p>
+        </div>
+
+        <h2 style="margin-bottom: 20px; color: #333;">Question Scores</h2>
+        
+        {% for q_num in results.keys()|sort %}
+            {% set r = results[q_num] %}
+            <div class="question-edit-card">
+                <div class="question-header">
+                    <div>
+                        <h3>Question {{ q_num }}</h3>
+                        <p class="info-text">Max Marks: {{ r.marks }}</p>
+                    </div>
+                    <div class="score-input-group">
+                        <label>Score:</label>
+                        <input type="number" 
+                               name="score_{{ q_num }}" 
+                               value="{{ r.score }}" 
+                               min="0" 
+                               max="{{ r.marks }}" 
+                               step="0.1" 
+                               required>
+                        <span>/ {{ r.marks }}</span>
+                    </div>
+                </div>
+                <div style="margin-top: 15px;">
+                    <p><strong>Expected:</strong> {{ r.expected[:100] }}{% if r.expected|length > 100 %}...{% endif %}</p>
+                    <p><strong>Student Answer:</strong> {{ (r.student if r.student else 'No answer')[:100] }}{% if (r.student if r.student else '')|length > 100 %}...{% endif %}</p>
+                </div>
+            </div>
+        {% endfor %}
+
+        <div style="margin-top: 30px; display: flex; gap: 15px;">
+            <button type="submit" class="btn btn-primary">💾 Save Changes</button>
+            <a href="/evaluation/{{ evaluation.id }}" class="btn" style="background: #999; color: white;">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

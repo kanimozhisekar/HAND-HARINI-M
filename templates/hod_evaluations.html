@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}All Evaluations - HOD Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-header {
+        text-align: center;
+        color: white;
+        margin-bottom: 40px;
+    }
+    .page-header h1 {
+        font-size: 3em;
+        margin-bottom: 10px;
+        text-shadow: 0 4px 6px rgba(0,0,0,0.3);
+    }
+    .section-container {
+        background: white;
+        padding: 30px;
+        border-radius: 20px;
+        margin-bottom: 30px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        overflow-x: auto;
+    }
+    .table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+    .table th, .table td {
+        padding: 12px;
+        text-align: left;
+        border-bottom: 1px solid #e0e0e0;
+    }
+    .table th {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        font-weight: 600;
+    }
+    .table tr:hover {
+        background: #f9f9f9;
+    }
+    .back-btn {
+        display: inline-block;
+        margin-bottom: 20px;
+        padding: 10px 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        text-decoration: none;
+        border-radius: 10px;
+        transition: all 0.3s;
+    }
+    .back-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+    }
+    .badge {
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.85em;
+        font-weight: 600;
+    }
+    .badge.excellent {
+        background: #4caf50;
+        color: white;
+    }
+    .badge.good {
+        background: #2196f3;
+        color: white;
+    }
+    .badge.average {
+        background: #ff9800;
+        color: white;
+    }
+    .badge.poor {
+        background: #f44336;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>📝 All Evaluations</h1>
+    <p style="font-size: 1.2em; color: rgba(255,255,255,0.9);">Complete evaluation history</p>
+</div>
+
+<a href="/hod/dashboard" class="back-btn">← Back to Dashboard</a>
+
+<div class="section-container">
+    <h2 style="color: #667eea; margin-bottom: 20px;">Total: {{ evaluations|length }} Evaluations</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Student</th>
+                <th>Teacher</th>
+                <th>Score</th>
+                <th>Marks</th>
+                <th>Date</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for eval in evaluations %}
+            {% set overall = eval.overall|from_json %}
+            <tr>
+                <td>#{{ eval.id }}</td>
+                <td><strong>{{ eval.student.name }}</strong><br><small>{{ eval.student.email }}</small></td>
+                <td><strong>{{ eval.teacher.name }}</strong><br><small>{{ eval.teacher.email }}</small></td>
+                <td>
+                    <span class="badge {% if overall.percentage >= 75 %}excellent{% elif overall.percentage >= 50 %}good{% else %}average{% endif %}">
+                        {{ overall.percentage }}%
+                    </span>
+                </td>
+                <td>{{ overall.gained_marks }} / {{ overall.total_marks }}</td>
+                <td>{{ eval.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td>
+                    <a href="/evaluation/{{ eval.id }}" style="padding: 5px 15px; background: #667eea; color: white; text-decoration: none; border-radius: 5px; font-size: 0.9em;">View</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

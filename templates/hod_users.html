@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}User Management - HOD Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-header {
+        text-align: center;
+        color: white;
+        margin-bottom: 40px;
+    }
+    .page-header h1 {
+        font-size: 3em;
+        margin-bottom: 10px;
+        text-shadow: 0 4px 6px rgba(0,0,0,0.3);
+    }
+    .section-container {
+        background: white;
+        padding: 30px;
+        border-radius: 20px;
+        margin-bottom: 30px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+    .section-container h2 {
+        color: #667eea;
+        margin-bottom: 20px;
+        font-size: 1.8em;
+    }
+    .table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+    .table th, .table td {
+        padding: 12px;
+        text-align: left;
+        border-bottom: 1px solid #e0e0e0;
+    }
+    .table th {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        font-weight: 600;
+    }
+    .table tr:hover {
+        background: #f9f9f9;
+    }
+    .back-btn {
+        display: inline-block;
+        margin-bottom: 20px;
+        padding: 10px 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        text-decoration: none;
+        border-radius: 10px;
+        transition: all 0.3s;
+    }
+    .back-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>👥 User Management</h1>
+    <p style="font-size: 1.2em; color: rgba(255,255,255,0.9);">View and manage all system users</p>
+</div>
+
+<a href="/hod/dashboard" class="back-btn">← Back to Dashboard</a>
+
+<div class="section-container">
+    <h2>👨‍🏫 Teachers ({{ teacher_data|length }})</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Created At</th>
+                <th>Total Evaluations</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in teacher_data %}
+            <tr>
+                <td>#{{ item.teacher.id }}</td>
+                <td><strong>{{ item.teacher.name }}</strong></td>
+                <td>{{ item.teacher.email }}</td>
+                <td>{{ item.teacher.created_at.strftime('%Y-%m-%d') }}</td>
+                <td>{{ item.eval_count }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="section-container">
+    <h2>👨‍🎓 Students ({{ student_data|length }})</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Created At</th>
+                <th>Total Evaluations</th>
+                <th>Total Queries</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in student_data %}
+            <tr>
+                <td>#{{ item.student.id }}</td>
+                <td><strong>{{ item.student.name }}</strong></td>
+                <td>{{ item.student.email }}</td>
+                <td>{{ item.student.created_at.strftime('%Y-%m-%d') }}</td>
+                <td>{{ item.eval_count }}</td>
+                <td>{{ item.query_count }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

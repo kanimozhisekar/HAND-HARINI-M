@@ -1,0 +1,317 @@
+{% extends "base.html" %}
+
+{% block title %}Query Details - AI Answer Evaluator{% endblock %}
+
+{% block extra_css %}
+<style>
+    .query-header {
+        background: white;
+        padding: 25px;
+        border-radius: 15px;
+        margin-bottom: 20px;
+    }
+    .query-status {
+        display: inline-block;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-weight: 600;
+        margin-top: 10px;
+    }
+    .query-status.pending {
+        background: #ff9800;
+        color: white;
+    }
+    .query-status.accepted {
+        background: #4caf50;
+        color: white;
+    }
+    .chat-container {
+        background: white;
+        padding: 25px;
+        border-radius: 15px;
+        margin-bottom: 20px;
+        max-height: 600px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+    }
+    #messagesArea {
+        flex: 1;
+        overflow-y: auto;
+        padding-right: 10px;
+    }
+    #messagesArea::-webkit-scrollbar {
+        width: 6px;
+    }
+    #messagesArea::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 10px;
+    }
+    #messagesArea::-webkit-scrollbar-thumb {
+        background: #667eea;
+        border-radius: 10px;
+    }
+    .message {
+        margin-bottom: 20px;
+        padding: 15px;
+        border-radius: 10px;
+        max-width: 70%;
+    }
+    .message.sent {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        margin-left: auto;
+        text-align: right;
+    }
+    .message.received {
+        background: #f0f0f0;
+        color: #333;
+    }
+    .message-time {
+        font-size: 0.85em;
+        opacity: 0.7;
+        margin-top: 5px;
+    }
+    .message-form {
+        background: white;
+        padding: 25px;
+        border-radius: 15px;
+    }
+    .message-form textarea {
+        width: 100%;
+        padding: 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        min-height: 100px;
+        font-size: 1em;
+        margin-bottom: 15px;
+    }
+    .message-form textarea:focus {
+        outline: none;
+        border-color: #667eea;
+    }
+    #statusIndicator {
+        animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+    .typing-indicator {
+        display: none;
+        padding: 10px;
+        color: #666;
+        font-style: italic;
+        font-size: 0.9em;
+    }
+    .accept-btn {
+        background: #4caf50;
+        color: white;
+        padding: 12px 24px;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: 600;
+        margin-bottom: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="query-header">
+    <h1>❓ Query Details</h1>
+    <p><strong>Student:</strong> {{ query.student.name }}</p>
+    <p><strong>Evaluation:</strong> #{{ query.evaluation_id }}</p>
+    <p><strong>Question:</strong> {{ query.question }}</p>
+    <p><strong>Date:</strong> {{ query.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+    <span class="query-status {{ query.status }}">{{ query.status|title }}</span>
+</div>
+
+{% if current_user.role == 'hod' %}
+<div class="card" style="background: #e3f2fd; border-left: 4px solid #2196f3; margin-bottom: 20px;">
+    <p><strong>👁️ HOD View:</strong> You are viewing this query as HOD. You can view all messages but cannot send messages or accept queries.</p>
+</div>
+{% endif %}
+
+{% if current_user.role == 'teacher' and query.status == 'pending' %}
+<div class="card" style="background: #fff3cd; border-left: 4px solid #ff9800; margin-bottom: 20px;">
+    <p><strong>⚠️ Pending Query:</strong> This query is waiting for your acceptance. Once accepted, you and the student can start chatting.</p>
+    <form method="POST" action="/query/{{ query.id }}/accept" style="margin-top: 15px;">
+        <button type="submit" class="accept-btn">✅ Accept Query & Start Chat</button>
+    </form>
+</div>
+{% elif current_user.role == 'student' and query.status == 'pending' %}
+<div class="card" style="background: #fff3cd; border-left: 4px solid #ff9800; margin-bottom: 20px;">
+    <p><strong>⏳ Waiting for Response:</strong> Your query is pending. The teacher will review and accept it soon. You'll receive a notification when it's accepted.</p>
+</div>
+{% endif %}
+
+{% if query.status == 'accepted' %}
+<div class="card" style="background: #e8f5e9; border-left: 4px solid #4caf50; margin-bottom: 20px;">
+    <p><strong>✅ Query Accepted!</strong> You can now chat with {% if current_user.role == 'teacher' %}{{ query.student.name }}{% else %}{{ query.evaluation.teacher.name }}{% endif %}.</p>
+</div>
+
+<div class="chat-container" id="chatContainer">
+    <h2 style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
+        <span>💬 Chat</span>
+        <span id="statusIndicator" style="font-size: 0.7em; color: #4caf50;">● Live</span>
+    </h2>
+    <div id="messagesArea">
+        {% if messages %}
+            {% for message in messages %}
+            <div class="message {% if message.sender_id == current_user.id %}sent{% else %}received{% endif %}" data-message-id="{{ message.id }}">
+                <div><strong>{% if message.sender_id == current_user.id %}You{% else %}{{ message.sender.name }}{% endif %}:</strong></div>
+                <div>{{ message.content }}</div>
+                <div class="message-time">{{ message.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p style="text-align: center; color: #666; padding: 20px;">No messages yet. Start the conversation!</p>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+{% if current_user.role != 'hod' %}
+<div class="message-form">
+    <form id="messageForm" method="POST" action="/query/{{ query.id }}/message">
+        <div style="display: flex; gap: 10px;">
+            <textarea id="messageInput" name="content" required placeholder="Type your message..." style="flex: 1; min-height: 60px; resize: none;"></textarea>
+            <button type="submit" class="btn btn-primary" style="align-self: flex-end; padding: 15px 25px;">📤 Send</button>
+        </div>
+    </form>
+</div>
+{% else %}
+<div class="card" style="background: #f5f5f5; padding: 20px; text-align: center; margin-top: 20px;">
+    <p style="color: #666;">HOD can view messages but cannot send messages.</p>
+</div>
+{% endif %}
+
+<div style="margin-top: 20px;">
+    <a href="{% if current_user.role == 'hod' %}/hod/dashboard{% else %}/{{ current_user.role }}/dashboard{% endif %}" class="btn btn-primary">← Back to Dashboard</a>
+    <a href="/evaluation/{{ query.evaluation_id }}" class="btn" style="background: #4caf50; color: white;">View Evaluation</a>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const queryId = {{ query.id }};
+    const currentUserId = {{ current_user.id }};
+    let lastMessageId = {% if messages %}{{ messages[-1].id }}{% else %}0{% endif %};
+    let isPolling = false;
+    
+    // Auto-scroll to bottom
+    function scrollToBottom() {
+        const messagesArea = document.getElementById('messagesArea');
+        if (messagesArea) {
+            messagesArea.scrollTop = messagesArea.scrollHeight;
+        }
+    }
+    
+    // Load new messages via AJAX
+    function loadNewMessages() {
+        if (isPolling) return;
+        isPolling = true;
+        
+        fetch(`/query/${queryId}/messages?last_id=${lastMessageId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.messages && data.messages.length > 0) {
+                    const messagesArea = document.getElementById('messagesArea');
+                    data.messages.forEach(msg => {
+                        const messageDiv = document.createElement('div');
+                        messageDiv.className = `message ${msg.sender_id == currentUserId ? 'sent' : 'received'}`;
+                        messageDiv.setAttribute('data-message-id', msg.id);
+                        messageDiv.innerHTML = `
+                            <div><strong>${msg.sender_id == currentUserId ? 'You' : msg.sender_name}:</strong></div>
+                            <div>${msg.content}</div>
+                            <div class="message-time">${msg.created_at}</div>
+                        `;
+                        messagesArea.appendChild(messageDiv);
+                        lastMessageId = Math.max(lastMessageId, msg.id);
+                    });
+                    scrollToBottom();
+                    
+                    // Mark notification as read
+                    if (data.messages.length > 0) {
+                        fetch('/notifications/mark_read_by_link', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({link: window.location.pathname})
+                        });
+                    }
+                }
+                isPolling = false;
+            })
+            .catch(error => {
+                console.error('Error loading messages:', error);
+                isPolling = false;
+            });
+    }
+    
+    // Send message via AJAX
+    document.getElementById('messageForm')?.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const form = this;
+        const textarea = document.getElementById('messageInput');
+        const content = textarea.value.trim();
+        
+        if (!content) return;
+        
+        // Disable form
+        form.querySelector('button').disabled = true;
+        form.querySelector('button').textContent = 'Sending...';
+        
+        fetch(form.action, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: new URLSearchParams({
+                content: content
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                textarea.value = '';
+                // Load new messages immediately
+                setTimeout(loadNewMessages, 300);
+            }
+            form.querySelector('button').disabled = false;
+            form.querySelector('button').textContent = '📤 Send';
+        })
+        .catch(error => {
+            console.error('Error sending message:', error);
+            form.querySelector('button').disabled = false;
+            form.querySelector('button').textContent = '📤 Send';
+        });
+    });
+    }
+    
+    // Auto-refresh messages every 3 seconds
+    setInterval(loadNewMessages, 3000);
+    
+    // Initial scroll
+    scrollToBottom();
+    
+    // Scroll on new messages
+    const observer = new MutationObserver(scrollToBottom);
+    const messagesArea = document.getElementById('messagesArea');
+    if (messagesArea) {
+        observer.observe(messagesArea, { childList: true });
+    }
+    
+    // Enter key to send (Shift+Enter for new line) - only if input exists
+    const messageInput = document.getElementById('messageInput');
+    if (messageInput && messageForm) {
+        messageInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                messageForm.dispatchEvent(new Event('submit'));
+            }
+        });
+    }
+</script>
+{% endblock %}

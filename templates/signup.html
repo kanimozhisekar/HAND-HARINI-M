@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up - AI Answer Evaluator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .signup-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 50px;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 450px;
+            animation: slideIn 0.8s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            color: #333;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.2);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.4);
+        }
+
+        .login-link {
+            text-align: center;
+            margin-top: 25px;
+            color: #666;
+        }
+
+        .login-link a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .alert {
+            padding: 15px 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            animation: shake 0.5s;
+        }
+
+        .alert.error {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        .email-preview {
+            background: #f0f0f0;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 5px;
+            font-family: 'Courier New', monospace;
+            color: #667eea;
+            font-weight: bold;
+        }
+        #student_id {
+            font-size: 1.2em;
+            letter-spacing: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="signup-container">
+        <div class="header">
+            <h1>📝 Sign Up</h1>
+            <p>Create your account</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="/signup" id="signupForm">
+            <div class="form-group">
+                <label for="name">Full Name *</label>
+                <input type="text" id="name" name="name" required placeholder="Enter your full name" value="{% if name %}{{ name }}{% endif %}">
+            </div>
+
+            <div class="form-group">
+                <label for="role">Role *</label>
+                <select id="role" name="role" required onchange="toggleEmailFormat()">
+                    <option value="">Select role</option>
+                    <option value="student" {% if role == 'student' %}selected{% endif %}>Student</option>
+                    <option value="teacher" {% if role == 'teacher' %}selected{% endif %}>Teacher</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="studentEmailGroup" style="display: none;">
+                <label for="student_id">Student ID (Last 2 digits) *</label>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="font-weight: bold; color: #667eea;">3115222050</span>
+                    <input type="text" id="student_id" name="student_id" maxlength="2" pattern="[0-9]{2}" placeholder="XX" value="{% if student_id %}{{ student_id }}{% endif %}" style="width: 80px; text-align: center; font-weight: bold;">
+                    <span style="font-weight: bold; color: #667eea;">@msec.edu.in</span>
+                </div>
+                <div id="emailPreview" class="email-preview" style="display: none; margin-top: 10px;">
+                    Your email will be: <span id="previewEmail"></span>
+                </div>
+                <small style="color: #666; display: block; margin-top: 5px;">Enter your 2-digit student ID (e.g., 01, 15, 99)</small>
+            </div>
+
+            <div class="form-group" id="teacherEmailGroup" style="display: none;">
+                <label for="email">Email *</label>
+                <input type="email" id="email" name="email" placeholder="Enter your email address" value="{% if email %}{{ email }}{% endif %}">
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password *</label>
+                <input type="password" id="password" name="password" required placeholder="Create a password" minlength="6">
+                <small style="color: #666; display: block; margin-top: 5px;">Minimum 6 characters</small>
+            </div>
+
+            <button type="submit" class="btn">Sign Up</button>
+        </form>
+
+        <div class="login-link">
+            Already have an account? <a href="/login">Login</a>
+        </div>
+    </div>
+
+    <script>
+        // Setup email preview for student ID
+        const studentIdInput = document.getElementById('student_id');
+        const emailPreview = document.getElementById('emailPreview');
+        const previewEmail = document.getElementById('previewEmail');
+        
+        if (studentIdInput) {
+            studentIdInput.addEventListener('input', function() {
+                const id = this.value.trim();
+                if (id.length === 2 && /^\d{2}$/.test(id)) {
+                    const email = `3115222050${id}@msec.edu.in`;
+                    previewEmail.textContent = email;
+                    emailPreview.style.display = 'block';
+                } else {
+                    emailPreview.style.display = 'none';
+                }
+            });
+        }
+        
+        function toggleEmailFormat() {
+            const role = document.getElementById('role').value;
+            const studentGroup = document.getElementById('studentEmailGroup');
+            const teacherGroup = document.getElementById('teacherEmailGroup');
+            const emailInput = document.getElementById('email');
+            
+            if (role === 'student') {
+                studentGroup.style.display = 'block';
+                teacherGroup.style.display = 'none';
+                emailInput.removeAttribute('required');
+                studentIdInput.setAttribute('required', 'required');
+                // Trigger preview if value exists
+                if (studentIdInput.value) {
+                    studentIdInput.dispatchEvent(new Event('input'));
+                }
+            } else if (role === 'teacher') {
+                studentGroup.style.display = 'none';
+                teacherGroup.style.display = 'block';
+                studentIdInput.removeAttribute('required');
+                emailInput.setAttribute('required', 'required');
+                emailPreview.style.display = 'none';
+            } else {
+                studentGroup.style.display = 'none';
+                teacherGroup.style.display = 'none';
+                studentIdInput.removeAttribute('required');
+                emailInput.removeAttribute('required');
+                emailPreview.style.display = 'none';
+            }
+        }
+        
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            const roleSelect = document.getElementById('role');
+            if (roleSelect.value) {
+                toggleEmailFormat();
+            }
+        });
+
+        // Handle form submission
+        document.getElementById('signupForm').addEventListener('submit', function(e) {
+            const role = document.getElementById('role').value;
+            const studentIdInput = document.getElementById('student_id');
+            const emailInput = document.getElementById('email');
+            
+            if (role === 'student') {
+                const studentId = studentIdInput.value.trim();
+                if (!studentId || !/^\d{2}$/.test(studentId)) {
+                    e.preventDefault();
+                    alert('Please enter a valid 2-digit student ID (e.g., 01, 15, 99)');
+                    return false;
+                }
+                // Set the email field with the formatted email
+                const email = `311522205${studentId.padStart(2, '0')}@msec.edu.in`;
+                // Create a hidden input for email
+                const hiddenEmail = document.createElement('input');
+                hiddenEmail.type = 'hidden';
+                hiddenEmail.name = 'email';
+                hiddenEmail.value = email;
+                this.appendChild(hiddenEmail);
+            } else if (role === 'teacher') {
+                if (!emailInput.value.trim()) {
+                    e.preventDefault();
+                    alert('Please enter your email address');
+                    return false;
+                }
+            }
+        });
+
+        // Only allow numbers in student ID field
+        document.getElementById('student_id')?.addEventListener('input', function(e) {
+            this.value = this.value.replace(/[^0-9]/g, '');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,516 @@
+{% extends "base.html" %}
+
+{% block title %}HOD Dashboard - Master Control Panel{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-header {
+        text-align: center;
+        color: white;
+        margin-bottom: 40px;
+    }
+    .dashboard-header h1 {
+        font-size: 3.5em;
+        margin-bottom: 10px;
+        text-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        background: linear-gradient(135deg, #fff 0%, #e0e7ff 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+    .stat-card {
+        background: white;
+        padding: 30px;
+        border-radius: 20px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        transition: all 0.3s;
+        animation: fadeInUp 0.6s ease-out;
+    }
+    .stat-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+    }
+    .stat-card h3 {
+        font-size: 3em;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 10px;
+    }
+    .stat-card p {
+        color: #666;
+        font-size: 1.1em;
+        font-weight: 600;
+    }
+    .chart-section {
+        background: white;
+        padding: 30px;
+        border-radius: 20px;
+        margin-bottom: 30px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+    .chart-section h2 {
+        color: #333;
+        margin-bottom: 25px;
+        font-size: 1.8em;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .chart-container {
+        margin: 20px 0;
+        height: 400px;
+        position: relative;
+    }
+    .table-container {
+        background: white;
+        padding: 30px;
+        border-radius: 20px;
+        margin-bottom: 30px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        overflow-x: auto;
+    }
+    .table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+    .table th, .table td {
+        padding: 12px;
+        text-align: left;
+        border-bottom: 1px solid #e0e0e0;
+    }
+    .table th {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        font-weight: 600;
+    }
+    .table tr:hover {
+        background: #f9f9f9;
+    }
+    .badge {
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.85em;
+        font-weight: 600;
+    }
+    .badge.excellent {
+        background: #4caf50;
+        color: white;
+    }
+    .badge.good {
+        background: #2196f3;
+        color: white;
+    }
+    .badge.average {
+        background: #ff9800;
+        color: white;
+    }
+    .badge.poor {
+        background: #f44336;
+        color: white;
+    }
+    .export-btn {
+        background: linear-gradient(135deg, #4caf50 0%, #66bb6a 100%);
+        color: white;
+        padding: 15px 30px;
+        border: none;
+        border-radius: 15px;
+        font-size: 1.1em;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+        transition: all 0.3s;
+        margin-bottom: 20px;
+    }
+    .export-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 30px rgba(76, 175, 80, 0.4);
+    }
+    .teacher-student-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 20px;
+        margin-top: 20px;
+    }
+    .teacher-card {
+        background: #f9f9f9;
+        padding: 20px;
+        border-radius: 15px;
+        border-left: 4px solid #667eea;
+    }
+    .teacher-card h3 {
+        color: #667eea;
+        margin-bottom: 15px;
+    }
+    .student-item {
+        background: white;
+        padding: 10px 15px;
+        border-radius: 8px;
+        margin-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <h1>🎯 HOD Master Dashboard</h1>
+    <p style="font-size: 1.3em; color: rgba(255,255,255,0.9);">Complete System Overview & Analytics</p>
+</div>
+
+<div style="text-align: center; margin-bottom: 30px; display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
+    <a href="/hod/dashboard/export?format=excel" class="export-btn">📊 Download as Excel</a>
+    <a href="/hod/dashboard/export?format=pdf" class="export-btn" style="background: linear-gradient(135deg, #f44336 0%, #e91e63 100%);">📄 Download as PDF</a>
+    <a href="/hod/users" class="export-btn" style="background: linear-gradient(135deg, #2196f3 0%, #21cbf3 100%);">👥 Manage Users</a>
+    <a href="/hod/evaluations" class="export-btn" style="background: linear-gradient(135deg, #ff9800 0%, #ffc107 100%);">📝 All Evaluations</a>
+    <a href="/hod/queries" class="export-btn" style="background: linear-gradient(135deg, #9c27b0 0%, #e91e63 100%);">❓ All Queries</a>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3>{{ total_teachers }}</h3>
+        <p>👨‍🏫 Total Teachers</p>
+    </div>
+    <div class="stat-card">
+        <h3>{{ total_students }}</h3>
+        <p>👨‍🎓 Total Students</p>
+    </div>
+    <div class="stat-card">
+        <h3>{{ total_evaluations }}</h3>
+        <p>📝 Total Evaluations</p>
+    </div>
+    <div class="stat-card">
+        <h3>{{ total_queries }}</h3>
+        <p>❓ Total Queries</p>
+    </div>
+    <div class="stat-card">
+        <h3>{{ pending_queries }}</h3>
+        <p>⏳ Pending Queries</p>
+    </div>
+</div>
+
+<div class="chart-section">
+    <h2>📈 Performance Distribution</h2>
+    <div class="chart-container">
+        <canvas id="performanceChart"></canvas>
+    </div>
+</div>
+
+<div class="chart-section">
+    <h2>📊 Teacher Evaluation Activity</h2>
+    <div class="chart-container">
+        <canvas id="teacherActivityChart"></canvas>
+    </div>
+</div>
+
+<div class="chart-section">
+    <h2>📉 Student Performance Trend</h2>
+    <div class="chart-container">
+        <canvas id="studentTrendChart"></canvas>
+    </div>
+</div>
+
+<div class="table-container">
+    <h2 style="color: #333; margin-bottom: 20px;">👨‍🏫 Teacher Performance Analysis</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Teacher Name</th>
+                <th>Email</th>
+                <th>Total Evaluations</th>
+                <th>Students Evaluated</th>
+                <th>Average Score %</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for teacher in all_teachers %}
+            {% set stats = teacher_stats.get(teacher.name, {'total_evaluations': 0, 'students_evaluated': 0, 'avg_percentage': 0}) %}
+            <tr>
+                <td><strong>{{ teacher.name }}</strong></td>
+                <td>{{ teacher.email }}</td>
+                <td>{{ stats.total_evaluations }}</td>
+                <td>{{ stats.students_evaluated }}</td>
+                <td>
+                    <span class="badge {% if stats.avg_percentage >= 75 %}excellent{% elif stats.avg_percentage >= 50 %}good{% else %}average{% endif %}">
+                        {{ stats.avg_percentage }}%
+                    </span>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="table-container">
+    <h2 style="color: #333; margin-bottom: 20px;">👨‍🎓 Student Performance Analysis</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Student Name</th>
+                <th>Email</th>
+                <th>Total Evaluations</th>
+                <th>Average Score %</th>
+                <th>Best Score</th>
+                <th>Worst Score</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for student in all_students %}
+            {% set stats = student_stats.get(student.name, {'total_evaluations': 0, 'avg_percentage': 0, 'best_score': 0, 'worst_score': 0}) %}
+            <tr>
+                <td><strong>{{ student.name }}</strong></td>
+                <td>{{ student.email }}</td>
+                <td>{{ stats.total_evaluations }}</td>
+                <td>
+                    <span class="badge {% if stats.avg_percentage >= 75 %}excellent{% elif stats.avg_percentage >= 50 %}good{% else %}average{% endif %}">
+                        {{ stats.avg_percentage }}%
+                    </span>
+                </td>
+                <td>
+                    <span class="badge excellent">{{ stats.best_score }}%</span>
+                </td>
+                <td>
+                    <span class="badge {% if stats.worst_score >= 50 %}good{% else %}poor{% endif %}">{{ stats.worst_score }}%</span>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="table-container">
+    <h2 style="color: #333; margin-bottom: 20px;">🔗 Teacher-Student Evaluation Mapping</h2>
+    <div class="teacher-student-grid">
+        {% for teacher_name, students in teacher_student_map.items() %}
+        <div class="teacher-card">
+            <h3>👨‍🏫 {{ teacher_name }}</h3>
+            {% for student_name, evals in students.items() %}
+            <div class="student-item">
+                <div>
+                    <strong>{{ student_name }}</strong>
+                    <br><small>{{ evals|length }} evaluation(s)</small>
+                </div>
+                <div>
+                    {% set avg = (evals|sum(attribute='percentage') / evals|length) if evals|length > 0 else 0 %}
+                    <span class="badge {% if avg >= 75 %}excellent{% elif avg >= 50 %}good{% else %}average{% endif %}">
+                        {{ avg|round(1) }}%
+                    </span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="table-container">
+    <h2 style="color: #333; margin-bottom: 20px;">📋 Recent Evaluations</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Student</th>
+                <th>Teacher</th>
+                <th>Score</th>
+                <th>Date</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for eval in recent_evaluations %}
+            {% set overall = eval.overall|from_json %}
+            <tr>
+                <td>#{{ eval.id }}</td>
+                <td>{{ eval.student.name }}</td>
+                <td>{{ eval.teacher.name }}</td>
+                <td>
+                    <span class="badge {% if overall.percentage >= 75 %}excellent{% elif overall.percentage >= 50 %}good{% else %}average{% endif %}">
+                        {{ overall.percentage }}% ({{ overall.gained_marks }}/{{ overall.total_marks }})
+                    </span>
+                </td>
+                <td>{{ eval.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td>
+                    <a href="/evaluation/{{ eval.id }}" class="btn btn-primary" style="padding: 5px 15px; font-size: 0.9em;">View</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="table-container">
+    <h2 style="color: #333; margin-bottom: 20px;">❓ Recent Queries</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Student</th>
+                <th>Teacher</th>
+                <th>Question</th>
+                <th>Status</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for query in recent_queries %}
+            <tr>
+                <td>#{{ query.id }}</td>
+                <td>{{ query.student.name }}</td>
+                <td>{{ query.evaluation.teacher.name }}</td>
+                <td>{{ query.question[:50] }}{% if query.question|length > 50 %}...{% endif %}</td>
+                <td>
+                    <span class="badge {% if query.status == 'accepted' %}excellent{% elif query.status == 'pending' %}average{% else %}poor{% endif %}">
+                        {{ query.status|title }}
+                    </span>
+                </td>
+                <td>{{ query.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Performance Distribution Chart
+    const performanceData = {{ performance_data|tojson }};
+    const percentages = performanceData.map(p => p.percentage);
+    
+    const performanceRanges = {
+        'Excellent (≥75%)': percentages.filter(p => p >= 75).length,
+        'Good (50-74%)': percentages.filter(p => p >= 50 && p < 75).length,
+        'Average (25-49%)': percentages.filter(p => p >= 25 && p < 50).length,
+        'Poor (<25%)': percentages.filter(p => p < 25).length
+    };
+    
+    const ctx1 = document.getElementById('performanceChart').getContext('2d');
+    new Chart(ctx1, {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(performanceRanges),
+            datasets: [{
+                data: Object.values(performanceRanges),
+                backgroundColor: ['#4caf50', '#2196f3', '#ff9800', '#f44336'],
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                },
+                title: {
+                    display: true,
+                    text: 'Distribution of Student Scores'
+                }
+            }
+        }
+    });
+    
+    // Teacher Activity Chart
+    const teacherStats = {{ teacher_stats|tojson }};
+    const teacherNames = Object.keys(teacherStats);
+    const teacherEvals = Object.values(teacherStats).map(s => s.total_evaluations);
+    
+    const ctx2 = document.getElementById('teacherActivityChart').getContext('2d');
+    new Chart(ctx2, {
+        type: 'bar',
+        data: {
+            labels: teacherNames,
+            datasets: [{
+                label: 'Total Evaluations',
+                data: teacherEvals,
+                backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                borderColor: 'rgba(102, 126, 234, 1)',
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                },
+                title: {
+                    display: true,
+                    text: 'Number of Evaluations by Each Teacher'
+                }
+            }
+        }
+    });
+    
+    // Student Performance Trend
+    const studentStats = {{ student_stats|tojson }};
+    const studentNames = Object.keys(studentStats).slice(0, 10); // Top 10 students
+    const studentAverages = studentNames.map(name => studentStats[name].avg_percentage);
+    
+    const ctx3 = document.getElementById('studentTrendChart').getContext('2d');
+    new Chart(ctx3, {
+        type: 'line',
+        data: {
+            labels: studentNames,
+            datasets: [{
+                label: 'Average Score %',
+                data: studentAverages,
+                borderColor: 'rgb(102, 126, 234)',
+                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                tension: 0.4,
+                fill: true,
+                pointRadius: 5,
+                pointHoverRadius: 7
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            },
+            plugins: {
+                title: {
+                    display: true,
+                    text: 'Top 10 Students - Average Performance'
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

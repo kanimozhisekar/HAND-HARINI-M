@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}All Queries - HOD Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-header {
+        text-align: center;
+        color: white;
+        margin-bottom: 40px;
+    }
+    .page-header h1 {
+        font-size: 3em;
+        margin-bottom: 10px;
+        text-shadow: 0 4px 6px rgba(0,0,0,0.3);
+    }
+    .section-container {
+        background: white;
+        padding: 30px;
+        border-radius: 20px;
+        margin-bottom: 30px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        overflow-x: auto;
+    }
+    .table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+    .table th, .table td {
+        padding: 12px;
+        text-align: left;
+        border-bottom: 1px solid #e0e0e0;
+    }
+    .table th {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        font-weight: 600;
+    }
+    .table tr:hover {
+        background: #f9f9f9;
+    }
+    .back-btn {
+        display: inline-block;
+        margin-bottom: 20px;
+        padding: 10px 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        text-decoration: none;
+        border-radius: 10px;
+        transition: all 0.3s;
+    }
+    .back-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+    }
+    .badge {
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.85em;
+        font-weight: 600;
+    }
+    .badge.excellent {
+        background: #4caf50;
+        color: white;
+    }
+    .badge.average {
+        background: #ff9800;
+        color: white;
+    }
+    .badge.poor {
+        background: #f44336;
+        color: white;
+    }
+    .question-text {
+        max-width: 300px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>❓ All Queries</h1>
+    <p style="font-size: 1.2em; color: rgba(255,255,255,0.9);">Complete query history</p>
+</div>
+
+<a href="/hod/dashboard" class="back-btn">← Back to Dashboard</a>
+
+<div class="section-container">
+    <h2 style="color: #667eea; margin-bottom: 20px;">Total: {{ query_data|length }} Queries</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Student</th>
+                <th>Teacher</th>
+                <th>Question</th>
+                <th>Status</th>
+                <th>Messages</th>
+                <th>Date</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in query_data %}
+            {% set query = item.query %}
+            <tr>
+                <td>#{{ query.id }}</td>
+                <td><strong>{{ query.student.name }}</strong><br><small>{{ query.student.email }}</small></td>
+                <td><strong>{{ query.evaluation.teacher.name }}</strong><br><small>{{ query.evaluation.teacher.email }}</small></td>
+                <td class="question-text" title="{{ query.question }}">{{ query.question }}</td>
+                <td>
+                    <span class="badge {% if query.status == 'accepted' %}excellent{% elif query.status == 'pending' %}average{% else %}poor{% endif %}">
+                        {{ query.status|title }}
+                    </span>
+                </td>
+                <td>{{ item.msg_count }}</td>
+                <td>{{ query.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td>
+                    <a href="/teacher/query/{{ query.id }}" style="padding: 5px 15px; background: #667eea; color: white; text-decoration: none; border-radius: 5px; font-size: 0.9em;">View</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
